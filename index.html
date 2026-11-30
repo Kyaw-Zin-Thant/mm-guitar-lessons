@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MM Guitar Lessons</title>
+<style>
+:root{font-family:system-ui,"Noto Sans Myanmar",sans-serif;color:#22211e;background:#f7f4ed;--ink:#22211e;--muted:#625a52;--accent:#9a3428;--line:#d9d0c1}*{box-sizing:border-box}body{margin:0;line-height:1.85}main,header>div{width:min(960px,calc(100% - 32px));margin:auto}header{border-bottom:1px solid var(--line)}header>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}header strong{letter-spacing:.04em}header span,.muted{color:var(--muted)}.intro{padding:40px 0 25px}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,6vw,52px);line-height:1.5;letter-spacing:-.03em}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding-bottom:40px}nav{display:grid;align-content:start;gap:8px}.panel{padding:clamp(16px,4vw,32px);border:1px solid var(--line);border-radius:18px;background:#fffcf6}button{font:inherit;color:inherit;background:#fffaf0;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button[aria-current=step],button[aria-pressed=true],.primary{background:var(--accent);color:white;border-color:var(--accent)}nav button{text-align:left}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}.diagram{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:390px;margin:18px 0}.string{text-align:center;display:grid;grid-template-rows:25px repeat(3,37px) auto}.fret{border-top:1px solid var(--line);background:linear-gradient(90deg,transparent calc(50% - 1px),#aaa093 calc(50% - 1px),#aaa093 calc(50% + 1px),transparent calc(50% + 1px));display:grid;place-items:center}.finger{border-radius:50%;background:var(--ink);color:white;width:26px;line-height:26px}.string button{padding:0;margin:4px 2px}.beat,.bar{display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;min-height:44px}.beats,.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.active{background:var(--accent);color:white}.display{font-size:clamp(20px,4vw,34px);font-weight:700;margin-top:16px}details{border-top:1px solid var(--line);padding:9px 0}summary{cursor:pointer}.footer{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}input[type=range]{max-width:100%;accent-color:var(--accent)}@media(max-width:640px){.layout{grid-template-columns:1fr;gap:14px}nav{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{padding-top:24px}}
+</style>
+</head>
+<body>
+<header><div><strong>MM GUITAR LESSONS</strong><span>သင်ခန်းစာ ၁</span></div></header>
+<main>
+<div class="intro"><h1>ပထမဆုံး ဂစ်တာလေ့ကျင့်ခန်း</h1><p class="muted">Em နဲ့ Am ကို ဖိတီးပြီး စည်းချက်နဲ့အညီ ပြောင်းတီးကြည့်မယ်။</p></div>
+<div class="layout"><nav aria-label="သင်ခန်းစာ အဆင့်များ"></nav><section class="panel" aria-labelledby="title"></section></div>
+</main>
+<script>
+const steps = ['အခြေခံ', 'Chord ပုံစံ', 'Chord ပြောင်းခြင်း', 'စည်းချက်', 'အတူတီးမယ်'];
+const chords = {
+  Em: { frets: [0,2,2,0,0,0], fingers: [0,2,3,0,0,0], tip: 'ကြိုး ၅ နဲ့ ၄ ကို ဒုတိယ fret မှာ ဖိပါ။ ကြိုး ၆ ချောင်းလုံး တီးပါ။' },
+  Am: { frets: [-1,0,2,2,1,0], fingers: [0,0,2,3,1,0], tip: 'ကြိုး ၄ နဲ့ ၃ ကို ဒုတိယ fret မှာ၊ ကြိုး ၂ ကို ပထမ fret မှာ ဖိပါ။ ကြိုး ၅ ကနေ စတီးပါ။' }
+};
+const openStrings = [40,45,50,55,59,64];
+const progression = ['Em','Em','Am','Am','Em','Am','Em','Em'];
+const nav = document.querySelector('nav');
+const panel = document.querySelector('.panel');
+let memory = {};
+try { memory = JSON.parse(localStorage.getItem('mm-guitar-lesson') || '{}') || {}; } catch {}
+let step = Number.isInteger(memory.step) && memory.step >= 0 && memory.step < steps.length ? memory.step : 0;
+let tempo = Number.isInteger(memory.tempo) && memory.tempo >= 40 && memory.tempo <= 100 ? memory.tempo : 50;
+let selected = 'Em';
+let context, output, session;
+let loop = false;
+
+function save() {
+  try { localStorage.setItem('mm-guitar-lesson', JSON.stringify({step,tempo})); } catch {}
+}
+
+async function audio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) throw new Error('Audio unavailable');
+  context ??= new Audio();
+  await context.resume();
+}
+
+function tone(destination, midi, time, length, volume, type = 'triangle') {
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  envelope.gain.setValueAtTime(.0001, time);
+  envelope.gain.exponentialRampToValueAtTime(volume, time + .007);
+  envelope.gain.exponentialRampToValueAtTime(.0001, time + length);
+  oscillator.connect(envelope).connect(destination);
+  oscillator.start(time);
+  oscillator.stop(time + length);
+  oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+}
+
+function strum(destination, name, time, volume) {
+  chords[name].frets.forEach((fret, index) => {
+    if (fret >= 0) tone(destination, openStrings[index] + fret, time + index * .015, .55, volume);
+  });
+}
+
+function diagram(name) {
+  return '<div class="diagram">' + chords[name].frets.map((fret, index) =>
+    '<div class="string"><span aria-hidden="true">' + (fret < 0 ? '×' : fret === 0 ? '○' : '') +
+    '</span>' + [1,2,3].map(row => '<div class="fret">' + (row === fret ?
+      '<span class="finger" aria-label="Fret ' + fret + ', finger ' + chords[name].fingers[index] + '">' + chords[name].fingers[index] + '</span>' : '') +
+    '</div>').join('') + '<button data-string="' + index + '" aria-label="ကြိုး ' + (6-index) + '"' +
+    (fret < 0 ? ' disabled' : '') + '>' + (6-index) + '</button></div>'
+  ).join('') + '</div>';
+}
+
+function shape() {
+  return '<div class="row">' + Object.keys(chords).map(name => '<button data-chord="' + name +
+    '" aria-pressed="' + (selected === name) + '">' + name + '</button>').join('') +
+    '<button data-demo>Chord အသံနားထောင်ပါ</button></div>' +
+    '<p>' + chords[selected].tip + '</p>' + diagram(selected) +
+    '<p class="muted">○ ကြိုးလွတ် · × မတီးရ · ကြိုးနံပါတ်ကို နှိပ်ပြီး အသံနားထောင်ပါ။</p>';
+}
+
+function render() {
+  nav.innerHTML = steps.map((label,index) => '<button data-step="' + index + '"' +
+    (index === step ? ' aria-current="step"' : '') + '>' + (index + 1) + '. ' + label + '</button>').join('');
+  const content = [
+    '<p>ဂစ်တာကို ပေါင်ပေါ်တင်ပြီး ကိုယ်နဲ့ကပ်ထားပါ။ လည်တံကို နည်းနည်းမြှင့်ထားပြီး ပခုံးကို ဖြေလျှော့ပါ။</p><p>အထူဆုံးကြိုးက ကြိုး ၆၊ အပါးဆုံးကြိုးက ကြိုး ၁ ပါ။ ဂစ်တာခေါင်းဘက်ကနေ fret ၁၊ ၂၊ ၃ လို့ ရေတွက်ပါ။</p><p>Chord ပုံထဲမှာ လက်ညှိုးက ၁၊ လက်ခလယ်က ၂၊ လက်သူကြွယ်က ၃ ပါ။ နံပါတ်ပါတဲ့နေရာကို လက်ချောင်းထိပ်နဲ့ ဖိပါ။</p>',
+    '<div id="shape">' + shape() + '</div><details><summary>ကြိုးသံ တုန်နေတယ်</summary>လက်ချောင်းကို ကိုယ်ထည်ဘက် fret သံတန်းနား နည်းနည်းရွှေ့ပါ။ သံတန်းပေါ် တိုက်ရိုက်မဖိဘဲ ပြန်တီးကြည့်ပါ။</details><details><summary>ကြိုးသံ မထွက်ဘူး</summary>ဘေးကကြိုးကို လက်ချောင်းဘေးသား ထိနေတာလား စစ်ပါ။ လက်ချောင်းကို ကွေးပြီး ထိပ်နဲ့ဖိပါ။</details>',
+    '<p>စည်းချက်မဖွင့်ခင် Em နဲ့ Am ကို အလျင်မလိုဘဲ ပြောင်းဖိကြည့်ပါ။ အသံကြည်လာရင် Start နှိပ်ပြီး တစ်ဘားကို chord တစ်ခု လေ့ကျင့်ပါ။</p>',
+    '<p>ကြိုးတွေကို ဖိမထားဘဲ လက်ချောင်းနဲ့ ပေါ့ပေါ့ထိထားပါ။ စည်းချက်တစ်ချက်တိုင်း အောက်ဘက်ကို တစ်ချက်တီးပါ။</p>',
+    '<p>လေးချက် ရေတွက်ပြီးရင် စတီးပါ။ တစ်ဘားမှာ လေးချက်စီ အောက်ဘက်ကို တီးပြီး ပြထားတဲ့ chord အတိုင်း ပြောင်းပါ။</p><div class="bars">' +
+      progression.map((name,index) => '<span class="bar">' + (index+1) + ' · ' + name + '</span>').join('') + '</div>'
+  ];
+  panel.innerHTML = '<h2 id="title" tabindex="-1">' + steps[step] + '</h2>' + content[step] +
+    (step >= 2 ? '<div class="row"><label for="tempo">အမြန်နှုန်း <output id="bpm">' + tempo +
+    '</output> BPM</label><input id="tempo" type="range" min="40" max="100" value="' + tempo + '"></div>' +
+    '<div class="row"><button class="primary" data-start>Start</button><button data-stop disabled>Stop</button>' +
+    (step === 4 ? '<label><input type="checkbox" id="loop"' + (loop ? ' checked' : '') + '> ပြန်စတီးမယ်</label>' : '') +
+    '</div><div class="display" id="cue">အဆင်သင့်</div><div class="beats" aria-hidden="true">' +
+    [1,2,3,4].map(beat => '<span class="beat">' + (step === 3 ? '↓ ' : '') + beat + '</span>').join('') + '</div>' : '') +
+    '<p id="status" class="muted" role="status"></p>' +
+    (step < steps.length - 1 ? '<div class="footer"><button data-step="' + (step+1) + '">နောက်တစ်ဆင့် →</button></div>' : '');
+}
+
+function stop(message = '') {
+  if (!session) return;
+  clearInterval(session.timer);
+  output.disconnect();
+  session = null;
+  panel.querySelector('[data-start]').disabled = false;
+  panel.querySelector('[data-stop]').disabled = true;
+  panel.querySelector('#tempo').disabled = false;
+  panel.querySelector('#cue').textContent = message || 'အဆင်သင့်';
+  panel.querySelectorAll('.active').forEach(item => item.classList.remove('active'));
+}
+
+async function start(button) {
+  button.disabled = true;
+  try { await audio(); } catch {
+    if (button.isConnected) {
+      button.disabled = false;
+      panel.querySelector('#status').textContent = 'အသံ ဖွင့်မရပါ။ ဒီ browser မှာ ပြန်စမ်းကြည့်ပါ။';
+    }
+    return;
+  }
+  if (!button.isConnected) return;
+  panel.querySelector('#status').textContent = '';
+  panel.querySelector('[data-stop]').disabled = false;
+  panel.querySelector('#tempo').disabled = true;
+  output = context.createGain();
+  output.connect(context.destination);
+  const seconds = 60 / tempo;
+  const origin = context.currentTime + .1;
+  const beats = [...panel.querySelectorAll('.beat')];
+  const bars = [...panel.querySelectorAll('.bar')];
+  const cue = panel.querySelector('#cue');
+  let scheduled = 0;
+  let visible = -1;
+  let end = Infinity;
+
+  function frame(index) {
+    const countIn = index < 4;
+    const beat = index % 4;
+    const bar = countIn ? -1 : Math.floor((index - 4) / 4);
+    const name = bar < 0 || step === 3 ? '' : step === 2 ? ['Em','Am'][bar % 2] : progression[bar % progression.length];
+    return {beat,bar,name,countIn};
+  }
+
+  function tick() {
+    const now = context.currentTime;
+    const current = Math.floor((now - origin) / seconds);
+    while (origin + scheduled * seconds < now + .12 && scheduled < end) {
+      if (step === 4 && scheduled >= 36 && scheduled % 32 === 4 && !loop) {
+        end = scheduled;
+        break;
+      }
+      const at = origin + scheduled * seconds;
+      const {beat,name} = frame(scheduled);
+      if (at >= now) {
+        tone(output, beat === 0 ? 86 : 78, at, .09, .14, 'sine');
+        if (step === 4 && name) strum(output, name, at, .028);
+      }
+      scheduled++;
+    }
+    if (current >= end) {
+      stop('လေ့ကျင့်ခန်း ပြီးပါပြီ');
+      return;
+    }
+    if (current < 0 || visible === current) return;
+    visible = current;
+    const {beat,bar,name,countIn} = frame(current);
+    beats.forEach((item,index) => item.classList.toggle('active',index === beat));
+    bars.forEach((item,index) => item.classList.toggle('active',bar >= 0 && index === bar % progression.length));
+    const next = frame(current + 1).name;
+    cue.textContent = countIn ? 'စတင်ရန် ' + (beat + 1) : step === 3 ? '↓ ' + (beat + 1) :
+      name + (beat === 3 && next !== name && (step === 2 || current + 1 < end) ? ' · နောက် ' + next : '');
+  }
+
+  session = {timer: setInterval(tick, 25)};
+  tick();
+}
+
+document.querySelector('main').addEventListener('click', async event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.hasAttribute('data-step')) {
+    stop();
+    step = Number(button.dataset.step);
+    save();
+    render();
+    panel.querySelector('#title').focus();
+  } else if (button.hasAttribute('data-chord')) {
+    selected = button.dataset.chord;
+    const container = panel.querySelector('#shape');
+    container.innerHTML = shape();
+    container.querySelector('[aria-pressed=true]').focus();
+  } else if (button.hasAttribute('data-start')) {
+    await start(button);
+  } else if (button.hasAttribute('data-stop')) {
+    stop();
+  } else if (button.hasAttribute('data-demo') || button.hasAttribute('data-string')) {
+    const name = selected;
+    try {
+      await audio();
+      if (!button.isConnected) return;
+      const at = context.currentTime + .02;
+      if (button.hasAttribute('data-demo')) strum(context.destination, name, at, .06);
+      else {
+        const index = Number(button.dataset.string);
+        tone(context.destination, openStrings[index] + chords[name].frets[index], at, .7, .15);
+      }
+    } catch {
+      if (button.isConnected) panel.querySelector('#status').textContent = 'အသံ ဖွင့်မရပါ။';
+    }
+  }
+});
+panel.addEventListener('input', event => {
+  if (event.target.id === 'tempo') {
+    tempo = Number(event.target.value);
+    panel.querySelector('#bpm').textContent = tempo;
+    save();
+  }
+  if (event.target.id === 'loop') loop = event.target.checked;
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+render();
+</script>
+</body>
+</html>
