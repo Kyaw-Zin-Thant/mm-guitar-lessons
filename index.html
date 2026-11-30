@@ -6,6 +6,7 @@
 <title>MM Guitar Lessons</title>
 <style>
 :root{font-family:system-ui,"Noto Sans Myanmar",sans-serif;color:#22211e;background:#f7f4ed;--ink:#22211e;--muted:#625a52;--accent:#9a3428;--line:#d9d0c1}*{box-sizing:border-box}body{margin:0;line-height:1.85}main,header>div{width:min(960px,calc(100% - 32px));margin:auto}header{border-bottom:1px solid var(--line)}header>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}header strong{letter-spacing:.04em}header span,.muted{color:var(--muted)}.intro{padding:40px 0 25px}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,6vw,52px);line-height:1.5;letter-spacing:-.03em}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding-bottom:40px}nav{display:grid;align-content:start;gap:8px}.panel{padding:clamp(16px,4vw,32px);border:1px solid var(--line);border-radius:18px;background:#fffcf6}button{font:inherit;color:inherit;background:#fffaf0;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button[aria-current=step],button[aria-pressed=true],.primary{background:var(--accent);color:white;border-color:var(--accent)}nav button{text-align:left}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}.diagram{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:390px;margin:18px 0}.string{text-align:center;display:grid;grid-template-rows:25px repeat(3,37px) auto}.fret{border-top:1px solid var(--line);background:linear-gradient(90deg,transparent calc(50% - 1px),#aaa093 calc(50% - 1px),#aaa093 calc(50% + 1px),transparent calc(50% + 1px));display:grid;place-items:center}.finger{border-radius:50%;background:var(--ink);color:white;width:26px;line-height:26px}.string button{padding:0;margin:4px 2px}.beat,.bar{display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;min-height:44px}.beats,.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.active{background:var(--accent);color:white}.display{font-size:clamp(20px,4vw,34px);font-weight:700;margin-top:16px}details{border-top:1px solid var(--line);padding:9px 0}summary{cursor:pointer}.footer{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}input[type=range]{max-width:100%;accent-color:var(--accent)}@media(max-width:640px){.layout{grid-template-columns:1fr;gap:14px}nav{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{padding-top:24px}}
+.practice{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}.practice-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:390px;text-align:center;margin:14px 0}.practice-grid button{padding:0;min-width:0}.practice-grid span{font-variant-numeric:tabular-nums}.practice [role=status]{min-height:2em;margin-bottom:0}
 </style>
 </head>
 <body>
@@ -29,6 +30,9 @@ try { memory = JSON.parse(localStorage.getItem('mm-guitar-lesson') || '{}') || {
 let step = Number.isInteger(memory.step) && memory.step >= 0 && memory.step < steps.length ? memory.step : 0;
 let tempo = Number.isInteger(memory.tempo) && memory.tempo >= 40 && memory.tempo <= 100 ? memory.tempo : 50;
 let selected = 'Em';
+let drillChord = 'Em';
+let drillShape = Array(6).fill(0);
+let drillSolved = false;
 let context, output, session;
 let loop = false;
 
@@ -81,12 +85,36 @@ function shape() {
     '<p class="muted">○ ကြိုးလွတ် · × မတီးရ · ကြိုးနံပါတ်ကို နှိပ်ပြီး အသံနားထောင်ပါ။</p>';
 }
 
+function drill() {
+  return '<div class="practice"><h3>ကိုယ်တိုင် ဖိကြည့်မယ်</h3><p><strong>' + drillChord +
+    '</strong> ပုံစံရအောင် ကြိုးတစ်ချောင်းစီအတွက် fret ကို နှိပ်ပါ။ ၀ က ကြိုးလွတ်၊ × က မတီးရပါ။</p>' +
+    '<div class="practice-grid" role="group" aria-label="လေ့ကျင့်ရန် fretboard">' +
+    drillShape.map((_, index) => '<span>ကြိုး ' + (6 - index) + '</span>').join('') +
+    [-1,0,1,2,3].flatMap(fret => drillShape.map((value, index) =>
+      '<button data-placement="' + index + '" data-fret="' + fret + '" aria-pressed="' +
+      (value === fret) + '" aria-label="ကြိုး ' + (6 - index) + '၊ ' +
+      (fret < 0 ? 'မတီးရ' : fret === 0 ? 'ကြိုးလွတ်' : 'fret ' + fret) + '">' +
+      (fret < 0 ? '×' : fret) + '</button>')).join('') +
+    '</div><div class="row"><button class="primary" data-check>မှန်မမှန် စစ်မယ်</button>' +
+    '<button data-next-chord hidden>နောက် chord ကို ပြောင်းမယ် →</button></div>' +
+    '<p id="drill-feedback" role="status"></p></div>';
+}
+
+function checkDrill() {
+  const wrong = drillShape.findIndex((fret,index) => fret !== chords[drillChord].frets[index]);
+  if (wrong < 0) return '';
+  const fret = chords[drillChord].frets[wrong];
+  return 'ကြိုး ' + (6 - wrong) + ' ကို ပြန်ကြည့်ပါ။ ' +
+    (fret < 0 ? 'ဒီကြိုးကို မတီးပါနဲ့။' : fret === 0 ? 'ကြိုးလွတ်ထားပါ။' :
+      'fret ' + fret + ' မှာ လက်ချောင်း ' + chords[drillChord].fingers[wrong] + ' နဲ့ ဖိပါ။');
+}
+
 function render() {
   nav.innerHTML = steps.map((label,index) => '<button data-step="' + index + '"' +
     (index === step ? ' aria-current="step"' : '') + '>' + (index + 1) + '. ' + label + '</button>').join('');
   const content = [
     '<p>ဂစ်တာကို ပေါင်ပေါ်တင်ပြီး ကိုယ်နဲ့ကပ်ထားပါ။ လည်တံကို နည်းနည်းမြှင့်ထားပြီး ပခုံးကို ဖြေလျှော့ပါ။</p><p>အထူဆုံးကြိုးက ကြိုး ၆၊ အပါးဆုံးကြိုးက ကြိုး ၁ ပါ။ ဂစ်တာခေါင်းဘက်ကနေ fret ၁၊ ၂၊ ၃ လို့ ရေတွက်ပါ။</p><p>Chord ပုံထဲမှာ လက်ညှိုးက ၁၊ လက်ခလယ်က ၂၊ လက်သူကြွယ်က ၃ ပါ။ နံပါတ်ပါတဲ့နေရာကို လက်ချောင်းထိပ်နဲ့ ဖိပါ။</p>',
-    '<div id="shape">' + shape() + '</div><details><summary>ကြိုးသံ တုန်နေတယ်</summary>လက်ချောင်းကို ကိုယ်ထည်ဘက် fret သံတန်းနား နည်းနည်းရွှေ့ပါ။ သံတန်းပေါ် တိုက်ရိုက်မဖိဘဲ ပြန်တီးကြည့်ပါ။</details><details><summary>ကြိုးသံ မထွက်ဘူး</summary>ဘေးကကြိုးကို လက်ချောင်းဘေးသား ထိနေတာလား စစ်ပါ။ လက်ချောင်းကို ကွေးပြီး ထိပ်နဲ့ဖိပါ။</details>',
+    '<div id="shape">' + shape() + '</div><details><summary>ကြိုးသံ တုန်နေတယ်</summary>လက်ချောင်းကို ကိုယ်ထည်ဘက် fret သံတန်းနား နည်းနည်းရွှေ့ပါ။ သံတန်းပေါ် တိုက်ရိုက်မဖိဘဲ ပြန်တီးကြည့်ပါ။</details><details><summary>ကြိုးသံ မထွက်ဘူး</summary>ဘေးကကြိုးကို လက်ချောင်းဘေးသား ထိနေတာလား စစ်ပါ။ လက်ချောင်းကို ကွေးပြီး ထိပ်နဲ့ဖိပါ။</details><div id="drill">' + drill() + '</div>',
     '<p>စည်းချက်မဖွင့်ခင် Em နဲ့ Am ကို အလျင်မလိုဘဲ ပြောင်းဖိကြည့်ပါ။ အသံကြည်လာရင် Start နှိပ်ပြီး တစ်ဘားကို chord တစ်ခု လေ့ကျင့်ပါ။</p>',
     '<p>ကြိုးတွေကို ဖိမထားဘဲ လက်ချောင်းနဲ့ ပေါ့ပေါ့ထိထားပါ။ စည်းချက်တစ်ချက်တိုင်း အောက်ဘက်ကို တစ်ချက်တီးပါ။</p>',
     '<p>လေးချက် ရေတွက်ပြီးရင် စတီးပါ။ တစ်ဘားမှာ လေးချက်စီ အောက်ဘက်ကို တီးပြီး ပြထားတဲ့ chord အတိုင်း ပြောင်းပါ။</p><div class="bars">' +
@@ -195,6 +223,37 @@ document.querySelector('main').addEventListener('click', async event => {
     const container = panel.querySelector('#shape');
     container.innerHTML = shape();
     container.querySelector('[aria-pressed=true]').focus();
+  } else if (button.hasAttribute('data-placement')) {
+    const index = Number(button.dataset.placement);
+    drillShape[index] = Number(button.dataset.fret);
+    panel.querySelectorAll('[data-placement="' + index + '"]').forEach(cell =>
+      cell.setAttribute('aria-pressed', String(cell === button)));
+    drillSolved = false;
+    panel.querySelector('[data-next-chord]').hidden = true;
+    panel.querySelector('#drill-feedback').textContent = '';
+  } else if (button.hasAttribute('data-check')) {
+    const feedback = checkDrill();
+    drillSolved = !feedback;
+    panel.querySelector('#drill-feedback').textContent = feedback ||
+      'မှန်ပါတယ်။ အခု ကိုယ့်ဂစ်တာမှာ ဒီပုံစံအတိုင်း ဖိပြီး တစ်ကြိုးချင်း တီးကြည့်ပါ။';
+    panel.querySelector('[data-next-chord]').hidden = !drillSolved;
+    if (drillSolved) {
+      const name = drillChord;
+      try {
+        await audio();
+        if (button.isConnected && drillSolved && name === drillChord) {
+          strum(context.destination, name, context.currentTime + .02, .06);
+        }
+      } catch {}
+    }
+  } else if (button.hasAttribute('data-next-chord') && drillSolved) {
+    drillChord = drillChord === 'Em' ? 'Am' : 'Em';
+    drillSolved = false;
+    const container = panel.querySelector('#drill');
+    container.innerHTML = drill();
+    container.querySelector('[data-placement]').focus();
+    container.querySelector('#drill-feedback').textContent =
+      'အရင် chord ပုံစံကနေ ' + drillChord + ' ကို ပြောင်းကြည့်ပါ။';
   } else if (button.hasAttribute('data-start')) {
     await start(button);
   } else if (button.hasAttribute('data-stop')) {
