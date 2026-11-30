@@ -7,6 +7,27 @@
 <style>
 :root{font-family:system-ui,"Noto Sans Myanmar",sans-serif;color:#22211e;background:#f7f4ed;--ink:#22211e;--muted:#625a52;--accent:#9a3428;--line:#d9d0c1}*{box-sizing:border-box}body{margin:0;line-height:1.85}main,header>div{width:min(960px,calc(100% - 32px));margin:auto}header{border-bottom:1px solid var(--line)}header>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}header strong{letter-spacing:.04em}header span,.muted{color:var(--muted)}.intro{padding:40px 0 25px}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,6vw,52px);line-height:1.5;letter-spacing:-.03em}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding-bottom:40px}nav{display:grid;align-content:start;gap:8px}.panel{padding:clamp(16px,4vw,32px);border:1px solid var(--line);border-radius:18px;background:#fffcf6}button{font:inherit;color:inherit;background:#fffaf0;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button[aria-current=step],button[aria-pressed=true],.primary{background:var(--accent);color:white;border-color:var(--accent)}nav button{text-align:left}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}.diagram{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:390px;margin:18px 0}.string{text-align:center;display:grid;grid-template-rows:25px repeat(3,37px) auto}.fret{border-top:1px solid var(--line);background:linear-gradient(90deg,transparent calc(50% - 1px),#aaa093 calc(50% - 1px),#aaa093 calc(50% + 1px),transparent calc(50% + 1px));display:grid;place-items:center}.finger{border-radius:50%;background:var(--ink);color:white;width:26px;line-height:26px}.string button{padding:0;margin:4px 2px}.beat,.bar{display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;min-height:44px}.beats,.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.active{background:var(--accent);color:white}.display{font-size:clamp(20px,4vw,34px);font-weight:700;margin-top:16px}details{border-top:1px solid var(--line);padding:9px 0}summary{cursor:pointer}.footer{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}input[type=range]{max-width:100%;accent-color:var(--accent)}@media(max-width:640px){.layout{grid-template-columns:1fr;gap:14px}nav{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{padding-top:24px}}
 .practice{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}.practice-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:390px;text-align:center;margin:14px 0}.practice-grid button{padding:0;min-width:0}.practice-grid span{font-variant-numeric:tabular-nums}.practice [role=status]{min-height:2em;margin-bottom:0}
+
+:root{color-scheme:dark;color:#fff5e5;background:#161811;--ink:#fff5e5;--muted:#c5c0ab;--accent:#f0d284;--line:#484638}
+header{background:#181a13}header>div{padding:17px 0}header strong{letter-spacing:.12em;font-size:.86rem}
+.intro{padding:clamp(28px,6vw,70px) 0 24px}
+main,header>div{width:min(1150px,calc(100% - 28px))}
+.layout{grid-template-columns:200px minmax(0,1fr)}.panel{min-width:0;background:#21231a;padding:clamp(12px,3vw,30px);border-color:#444538}
+button{background:#292c21;color:var(--ink)}button:hover:not(:disabled){border-color:var(--accent)}
+button[aria-current=step],button[aria-pressed=true],.primary,.active{color:#211d12;background:var(--accent)}
+.practice{padding-top:18px}.practice [role=status]{color:var(--accent)}
+.neck{margin:16px 0;display:grid;grid-template-columns:24px .85fr 1.35fr 1.15fr 1fr .72fr;overflow:hidden;border-radius:12px;border:1px solid #715d47;background:#171914}
+.neck-caption{color:#e0cbaa;text-align:center;font:600 .75rem/30px ui-monospace,monospace}
+.neck-row{display:contents}.neck-row>*{position:relative;display:grid;place-items:center;min-width:0;min-height:44px;border:0;border-radius:0;padding:0;background:repeating-linear-gradient(177deg,#4f3526 0,#654631 7px,#553727 11px)}
+.neck-row .open{border-right:5px solid #e6d3ae;background:#36271d}.neck-row .fretted{border-right:2px solid #b4aca3}
+.neck-row .open::before,.neck-row .fretted::before{content:"";position:absolute;inset:50% 0 auto;height:var(--gauge);background:#ead9b5;box-shadow:0 2px 2px #21150e;pointer-events:none}
+.neck-row .skip,.neck-row .number{background:#25251d;color:#e0cbaa;font:700 .8rem ui-monospace,monospace}
+.neck-row button:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+.neck-row button:focus-visible{outline-offset:-3px;z-index:3}
+.neck-row button[aria-pressed=true]{background:linear-gradient(#594326,#594326)}
+.marker{position:relative;z-index:1;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;color:#261d0b;background:var(--accent);font:800 .85rem ui-monospace,monospace;box-shadow:0 2px 6px #21150e}
+.neck-row .skip .marker{background:#784635;color:#fff1dc}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.neck{grid-template-columns:20px .85fr 1.15fr 1fr .95fr .72fr}nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -67,14 +88,41 @@ function strum(destination, name, time, volume) {
   });
 }
 
+function marker(fret, finger) {
+  const symbol = fret < 0 ? '×' : fret === 0 ? '○' : finger || '●';
+  return '<span class="marker" aria-hidden="true">' + symbol + '</span>';
+}
+
+function fretboard(values, name = '') {
+  const practice = !name;
+  const frets = [0,1,2,3,-1];
+  const labels = ['', '0', '1', '2', '3', '×'].map(label =>
+    '<span class="neck-caption" aria-hidden="true">' + label + '</span>').join('');
+  const rows = values.map((value, index) => {
+    const number = 6 - index;
+    const cells = frets.map(fret => {
+      const kind = fret < 0 ? 'skip' : fret === 0 ? 'open' : 'fretted';
+      const active = fret === value;
+      const finger = practice ? 0 : chords[name].fingers[index];
+      const dot = active ? marker(fret, finger) : '';
+      const position = fret < 0 ? 'မတီးရ' : fret === 0 ? 'ကြိုးလွတ်' : 'fret ' + fret;
+      const label = 'ကြိုး ' + number + '၊ ' + position;
+      if (practice) return '<button class="' + kind + '" data-placement="' + index +
+        '" data-fret="' + fret + '" aria-pressed="' + active + '" aria-label="' + label + '">' + dot + '</button>';
+      if (active && fret >= 0) return '<button class="' + kind + '" data-string="' + index +
+        '" data-voice="' + name + '" aria-label="' + label + (finger ? '၊ လက်ချောင်း ' + finger : '') +
+        '၊ အသံနားထောင်ရန်">' + dot + '</button>';
+      return '<span class="' + kind + '" aria-hidden="true">' + dot + '</span>';
+    }).join('');
+    return '<div class="neck-row" style="--gauge:' + (1 + .34 * (5 - index)) +
+      'px"><span class="number" aria-hidden="true">' + number + '</span>' + cells + '</div>';
+  }).join('');
+  return '<div class="neck" role="group" aria-label="' +
+    (practice ? 'လေ့ကျင့်ရန် fretboard' : name + ' fretboard') + '">' + labels + rows + '</div>';
+}
+
 function diagram(name) {
-  return '<div class="diagram">' + chords[name].frets.map((fret, index) =>
-    '<div class="string"><span aria-hidden="true">' + (fret < 0 ? '×' : fret === 0 ? '○' : '') +
-    '</span>' + [1,2,3].map(row => '<div class="fret">' + (row === fret ?
-      '<span class="finger" aria-label="Fret ' + fret + ', finger ' + chords[name].fingers[index] + '">' + chords[name].fingers[index] + '</span>' : '') +
-    '</div>').join('') + '<button data-string="' + index + '" aria-label="ကြိုး ' + (6-index) + '"' +
-    (fret < 0 ? ' disabled' : '') + '>' + (6-index) + '</button></div>'
-  ).join('') + '</div>';
+  return fretboard(chords[name].frets, name);
 }
 
 function shape() {
@@ -88,14 +136,7 @@ function shape() {
 function drill() {
   return '<div class="practice"><h3>ကိုယ်တိုင် ဖိကြည့်မယ်</h3><p><strong>' + drillChord +
     '</strong> ပုံစံရအောင် ကြိုးတစ်ချောင်းစီအတွက် fret ကို နှိပ်ပါ။ ၀ က ကြိုးလွတ်၊ × က မတီးရပါ။</p>' +
-    '<div class="practice-grid" role="group" aria-label="လေ့ကျင့်ရန် fretboard">' +
-    drillShape.map((_, index) => '<span>ကြိုး ' + (6 - index) + '</span>').join('') +
-    [-1,0,1,2,3].flatMap(fret => drillShape.map((value, index) =>
-      '<button data-placement="' + index + '" data-fret="' + fret + '" aria-pressed="' +
-      (value === fret) + '" aria-label="ကြိုး ' + (6 - index) + '၊ ' +
-      (fret < 0 ? 'မတီးရ' : fret === 0 ? 'ကြိုးလွတ်' : 'fret ' + fret) + '">' +
-      (fret < 0 ? '×' : fret) + '</button>')).join('') +
-    '</div><div class="row"><button class="primary" data-check>မှန်မမှန် စစ်မယ်</button>' +
+    fretboard(drillShape) + '<div class="row"><button class="primary" data-check>မှန်မမှန် စစ်မယ်</button>' +
     '<button data-next-chord hidden>နောက် chord ကို ပြောင်းမယ် →</button></div>' +
     '<p id="drill-feedback" role="status"></p></div>';
 }
@@ -113,7 +154,7 @@ function render() {
   nav.innerHTML = steps.map((label,index) => '<button data-step="' + index + '"' +
     (index === step ? ' aria-current="step"' : '') + '>' + (index + 1) + '. ' + label + '</button>').join('');
   const content = [
-    '<p>ဂစ်တာကို ပေါင်ပေါ်တင်ပြီး ကိုယ်နဲ့ကပ်ထားပါ။ လည်တံကို နည်းနည်းမြှင့်ထားပြီး ပခုံးကို ဖြေလျှော့ပါ။</p><p>အထူဆုံးကြိုးက ကြိုး ၆၊ အပါးဆုံးကြိုးက ကြိုး ၁ ပါ။ ဂစ်တာခေါင်းဘက်ကနေ fret ၁၊ ၂၊ ၃ လို့ ရေတွက်ပါ။</p><p>Chord ပုံထဲမှာ လက်ညှိုးက ၁၊ လက်ခလယ်က ၂၊ လက်သူကြွယ်က ၃ ပါ။ နံပါတ်ပါတဲ့နေရာကို လက်ချောင်းထိပ်နဲ့ ဖိပါ။</p>',
+    '<div class="row"><button class="primary" data-step="1">Em လက်ကွက် စမ်းကြည့်မယ် →</button></div>' + diagram('Em') + '<p class="muted">Em · ကြိုးပေါ်က အဝိုင်းကို နှိပ်ပြီး အသံနားထောင်ပါ။</p><p>ဂစ်တာကို ပေါင်ပေါ်တင်ပြီး ကိုယ်နဲ့ကပ်ထားပါ။ လည်တံကို နည်းနည်းမြှင့်ထားပြီး ပခုံးကို ဖြေလျှော့ပါ။</p><p>အထူဆုံးကြိုးက ကြိုး ၆၊ အပါးဆုံးကြိုးက ကြိုး ၁ ပါ။ ဂစ်တာခေါင်းဘက်ကနေ fret ၁၊ ၂၊ ၃ လို့ ရေတွက်ပါ။</p><p>Chord ပုံထဲမှာ လက်ညှိုးက ၁၊ လက်ခလယ်က ၂၊ လက်သူကြွယ်က ၃ ပါ။ နံပါတ်ပါတဲ့နေရာကို လက်ချောင်းထိပ်နဲ့ ဖိပါ။</p>',
     '<div id="shape">' + shape() + '</div><details><summary>ကြိုးသံ တုန်နေတယ်</summary>လက်ချောင်းကို ကိုယ်ထည်ဘက် fret သံတန်းနား နည်းနည်းရွှေ့ပါ။ သံတန်းပေါ် တိုက်ရိုက်မဖိဘဲ ပြန်တီးကြည့်ပါ။</details><details><summary>ကြိုးသံ မထွက်ဘူး</summary>ဘေးကကြိုးကို လက်ချောင်းဘေးသား ထိနေတာလား စစ်ပါ။ လက်ချောင်းကို ကွေးပြီး ထိပ်နဲ့ဖိပါ။</details><div id="drill">' + drill() + '</div>',
     '<p>စည်းချက်မဖွင့်ခင် Em နဲ့ Am ကို အလျင်မလိုဘဲ ပြောင်းဖိကြည့်ပါ။ အသံကြည်လာရင် Start နှိပ်ပြီး တစ်ဘားကို chord တစ်ခု လေ့ကျင့်ပါ။</p>',
     '<p>ကြိုးတွေကို ဖိမထားဘဲ လက်ချောင်းနဲ့ ပေါ့ပေါ့ထိထားပါ။ စည်းချက်တစ်ချက်တိုင်း အောက်ဘက်ကို တစ်ချက်တီးပါ။</p>',
@@ -226,8 +267,11 @@ document.querySelector('main').addEventListener('click', async event => {
   } else if (button.hasAttribute('data-placement')) {
     const index = Number(button.dataset.placement);
     drillShape[index] = Number(button.dataset.fret);
-    panel.querySelectorAll('[data-placement="' + index + '"]').forEach(cell =>
-      cell.setAttribute('aria-pressed', String(cell === button)));
+    panel.querySelectorAll('[data-placement="' + index + '"]').forEach(cell => {
+      const active = cell === button;
+      cell.setAttribute('aria-pressed', String(active));
+      cell.innerHTML = active ? marker(drillShape[index], 0) : '';
+    });
     drillSolved = false;
     panel.querySelector('[data-next-chord]').hidden = true;
     panel.querySelector('#drill-feedback').textContent = '';
@@ -259,7 +303,7 @@ document.querySelector('main').addEventListener('click', async event => {
   } else if (button.hasAttribute('data-stop')) {
     stop();
   } else if (button.hasAttribute('data-demo') || button.hasAttribute('data-string')) {
-    const name = selected;
+    const name = button.dataset.voice || selected;
     try {
       await audio();
       if (!button.isConnected) return;
