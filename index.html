@@ -28,6 +28,7 @@ button[aria-current=step],button[aria-pressed=true],.primary,.active{color:#211d
 .marker{position:relative;z-index:1;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;color:#261d0b;background:var(--accent);font:800 .85rem ui-monospace,monospace;box-shadow:0 2px 6px #21150e}
 .neck-row .skip .marker{background:#784635;color:#fff1dc}
 @media(max-width:680px){.layout{grid-template-columns:1fr}.neck{grid-template-columns:20px .85fr 1.15fr 1fr .95fr .72fr}nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rhythm-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:16px 0}.rhythm-track span{display:grid;place-items:center;min-height:48px;border:1px solid var(--line);border-radius:8px;font-weight:700}.rhythm-track .active{outline:2px solid var(--accent)}.rhythm-track .hit{background:#36573b;color:#fff}.rhythm-track .off{background:#69402f;color:#fff}.rhythm-readout{min-height:3.6em}.rhythm-tap{min-height:52px}
 </style>
 </head>
 <body>
@@ -150,6 +151,140 @@ function checkDrill() {
       'fret ' + fret + ' မှာ လက်ချောင်း ' + chords[drillChord].fingers[wrong] + ' နဲ့ ဖိပါ။');
 }
 
+let rhythm;
+
+function rhythmControls() {
+  return '<p class="muted">မိုက်ခရိုဖုန်းနဲ့ လေ့ကျင့်ရင် မျက်နှာပြင်ပေါ်က စည်းချက်ကို ကြည့်ပြီး ကိုယ့်ဂစ်တာနဲ့ တီးပါ။ ' +
+    'လက်နဲ့ နှိပ်လေ့ကျင့်တာကိုလည်း ရွေးနိုင်ပါတယ်။</p>' +
+    '<div class="row"><label for="tempo">အမြန်နှုန်း <output id="bpm">' + tempo +
+    '</output> BPM</label><input id="tempo" type="range" min="40" max="100" value="' + tempo + '"></div>' +
+    '<div class="row"><button class="primary" data-rhythm="mic">ဂစ်တာသံနဲ့ လေ့ကျင့်မယ်</button>' +
+    '<button data-rhythm="tap">လက်နဲ့ နှိပ်လေ့ကျင့်မယ်</button><button data-rhythm-stop disabled>ရပ်မယ်</button></div>' +
+    '<div class="rhythm-track" aria-label="စည်းချက် ၈ ချက်">' +
+    Array.from({length: 8}, (_, i) => '<span>↓ ' + (i + 1) + '</span>').join('') +
+    '</div><div class="display" id="rhythm-cue">အဆင်သင့်</div>' +
+    '<button class="rhythm-tap" data-rhythm-tap hidden>↓ စည်းချက်အတိုင်း နှိပ်ပါ</button>' +
+    '<p class="rhythm-readout" id="rhythm-result" role="status"></p>';
+}
+
+function setRhythmControls(running, mode) {
+  panel.querySelectorAll('[data-rhythm], #tempo').forEach(control => { control.disabled = running; });
+  panel.querySelector('[data-rhythm-stop]').disabled = !running;
+  panel.querySelector('[data-rhythm-tap]').hidden = mode !== 'tap';
+  panel.querySelector('[data-rhythm-tap]').disabled = !running;
+}
+
+function stopRhythm(message = '') {
+  if (!rhythm) return;
+  cancelAnimationFrame(rhythm.frame);
+  rhythm.source?.disconnect();
+  rhythm.stream?.getTracks().forEach(track => track.stop());
+  rhythm = null;
+  if (!panel.querySelector('#rhythm-cue')) return;
+  setRhythmControls(false);
+  panel.querySelector('#rhythm-cue').textContent = 'အဆင်သင့်';
+  if (message) panel.querySelector('#rhythm-result').textContent = message;
+  panel.querySelectorAll('.rhythm-track .active').forEach(cell => cell.classList.remove('active'));
+}
+
+function strumTiming(offset) {
+  if (offset < -95) return 'စောသွားတယ်';
+  if (offset > 95) return 'နောက်ကျသွားတယ်';
+  return 'စည်းချက်ကိုက်တယ်';
+}
+
+function scoreStrum(now) {
+  const index = Math.round((now - rhythm.first) / rhythm.interval);
+  const offset = now - (rhythm.first + index * rhythm.interval);
+  if (index < 0 || index >= 8 || Math.abs(offset) > 280 || rhythm.hits.has(index)) return;
+  const onTime = Math.abs(offset) <= 95;
+  rhythm.hits.set(index, onTime);
+  rhythm.cells[index].classList.add(onTime ? 'hit' : 'off');
+  const detail = onTime ? '' : ' · ' + Math.round(Math.abs(offset)) + ' ms';
+  panel.querySelector('#rhythm-result').textContent = (index + 1) + ' · ' + strumTiming(offset) + detail;
+}
+
+async function startRhythm(mode) {
+  if (rhythm) return;
+  const run = {mode, hits: new Map(), interval: 60000 / tempo};
+  rhythm = run;
+  setRhythmControls(true);
+  const cue = panel.querySelector('#rhythm-cue');
+  const result = panel.querySelector('#rhythm-result');
+  result.textContent = '';
+  run.cells = [...panel.querySelectorAll('.rhythm-track span')];
+  run.cells.forEach(cell => cell.classList.remove('hit', 'off'));
+  let analyser, samples;
+  if (mode === 'mic') {
+    cue.textContent = 'မိုက်ခရိုဖုန်း ခွင့်ပြုချက် စောင့်နေပါတယ်';
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone unavailable');
+      await audio();
+      if (rhythm !== run) return;
+      const stream = await navigator.mediaDevices.getUserMedia({audio: {
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false
+      }});
+      if (rhythm !== run) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      run.stream = stream;
+      run.source = context.createMediaStreamSource(stream);
+      analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      samples = new Float32Array(analyser.fftSize);
+      run.source.connect(analyser);
+    } catch {
+      if (rhythm === run) stopRhythm('မိုက်ခရိုဖုန်း ဖွင့်မရပါ။ HTTPS နဲ့ ဖွင့်ပြီး ခွင့်ပြုပါ၊ ဒါမှမဟုတ် လက်နဲ့ နှိပ်လေ့ကျင့်ပါ။');
+      return;
+    }
+  }
+  setRhythmControls(true, mode);
+  if (mode === 'tap') {
+    try { await audio(); } catch {}
+    if (rhythm !== run) return;
+  }
+  const startAt = performance.now();
+  run.first = startAt + 4 * run.interval;
+  let floor = .001;
+  let lastVolume = 0;
+  let lastStrum = -Infinity;
+  let previousBeat = -5;
+  function frame(now) {
+    if (rhythm !== run) return;
+    const beat = Math.floor((now - run.first) / run.interval);
+    if (beat >= 8) {
+      const onTime = [...run.hits.values()].filter(Boolean).length;
+      const missed = 8 - run.hits.size;
+      stopRhythm('စည်းချက်ကိုက် ' + onTime + '/8 · စော/နောက်ကျ ' + (run.hits.size - onTime) +
+        ' · ' + (mode === 'mic' ? 'အသံမတွေ့ ' : 'မနှိပ်မိ ') + missed);
+      cue.textContent = 'လေ့ကျင့်ခန်း ပြီးပါပြီ';
+      return;
+    }
+    if (beat !== previousBeat) {
+      previousBeat = beat;
+      cue.textContent = beat < 0 ? 'အသင့်ပြင်ရန် ' + -beat : '↓ ' + (beat + 1) + ' / 8';
+      run.cells.forEach((cell, index) => cell.classList.toggle('active', index === beat));
+      if (mode === 'tap' && beat < 0 && context?.state === 'running') {
+        tone(context.destination, 78, context.currentTime, .08, .08, 'sine');
+      }
+    }
+    if (analyser) {
+      analyser.getFloatTimeDomainData(samples);
+      const volume = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+      if (now < startAt + 650) floor = Math.max(floor, volume);
+      if (now >= run.first - 280 && volume > Math.max(.006, floor * 3, lastVolume * 1.24) &&
+          now - lastStrum > 200) {
+        lastStrum = now;
+        scoreStrum(now);
+      }
+      lastVolume = volume;
+    }
+    run.frame = requestAnimationFrame(frame);
+  }
+  run.frame = requestAnimationFrame(frame);
+}
+
 function render() {
   nav.innerHTML = steps.map((label,index) => '<button data-step="' + index + '"' +
     (index === step ? ' aria-current="step"' : '') + '>' + (index + 1) + '. ' + label + '</button>').join('');
@@ -162,7 +297,7 @@ function render() {
       progression.map((name,index) => '<span class="bar">' + (index+1) + ' · ' + name + '</span>').join('') + '</div>'
   ];
   panel.innerHTML = '<h2 id="title" tabindex="-1">' + steps[step] + '</h2>' + content[step] +
-    (step >= 2 ? '<div class="row"><label for="tempo">အမြန်နှုန်း <output id="bpm">' + tempo +
+    (step === 3 ? rhythmControls() : step >= 2 ? '<div class="row"><label for="tempo">အမြန်နှုန်း <output id="bpm">' + tempo +
     '</output> BPM</label><input id="tempo" type="range" min="40" max="100" value="' + tempo + '"></div>' +
     '<div class="row"><button class="primary" data-start>Start</button><button data-stop disabled>Stop</button>' +
     (step === 4 ? '<label><input type="checkbox" id="loop"' + (loop ? ' checked' : '') + '> ပြန်စတီးမယ်</label>' : '') +
@@ -255,6 +390,7 @@ document.querySelector('main').addEventListener('click', async event => {
   if (!button) return;
   if (button.hasAttribute('data-step')) {
     stop();
+    stopRhythm();
     step = Number(button.dataset.step);
     save();
     render();
@@ -264,6 +400,12 @@ document.querySelector('main').addEventListener('click', async event => {
     const container = panel.querySelector('#shape');
     container.innerHTML = shape();
     container.querySelector('[aria-pressed=true]').focus();
+  } else if (button.hasAttribute('data-rhythm')) {
+    await startRhythm(button.dataset.rhythm);
+  } else if (button.hasAttribute('data-rhythm-stop')) {
+    stopRhythm();
+  } else if (button.hasAttribute('data-rhythm-tap')) {
+    if (rhythm?.mode === 'tap') scoreStrum(performance.now());
   } else if (button.hasAttribute('data-placement')) {
     const index = Number(button.dataset.placement);
     drillShape[index] = Number(button.dataset.fret);
@@ -326,7 +468,7 @@ panel.addEventListener('input', event => {
   }
   if (event.target.id === 'loop') loop = event.target.checked;
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); stopRhythm(); } });
 render();
 </script>
 </body>
