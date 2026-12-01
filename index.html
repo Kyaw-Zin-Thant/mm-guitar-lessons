@@ -29,6 +29,17 @@ button[aria-current=step],button[aria-pressed=true],.primary,.active{color:#211d
 .neck-row .skip .marker{background:#784635;color:#fff1dc}
 @media(max-width:680px){.layout{grid-template-columns:1fr}.neck{grid-template-columns:20px .85fr 1.15fr 1fr .95fr .72fr}nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rhythm-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:16px 0}.rhythm-track span{display:grid;place-items:center;min-height:48px;border:1px solid var(--line);border-radius:8px;font-weight:700}.rhythm-track .active{outline:2px solid var(--accent)}.rhythm-track .hit{background:#36573b;color:#fff}.rhythm-track .off{background:#69402f;color:#fff}.rhythm-readout{min-height:3.6em}.rhythm-tap{min-height:52px}
+
+.play-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.play-body{padding:14px;border:1px solid #91603a;border-radius:36px 36px 52px 52px;background:repeating-linear-gradient(96deg,#9b623b,#a26940 9px,#986039 13px);color:#fff5e5}
+.play-strings{display:grid;position:relative;isolation:isolate;touch-action:none;user-select:none;padding:14px 0;border-radius:28px;cursor:ns-resize}
+.play-strings::before{content:"";position:absolute;z-index:-1;top:50%;left:50%;width:min(54%,155px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:6px double #d5ad75;background:#1c1710;box-shadow:0 0 0 3px #57391e}
+.play-string{position:relative;height:38px;display:flex;align-items:center;gap:7px;padding:0 5px;font:700 .8rem ui-monospace,monospace;text-shadow:0 1px 3px #3a2111}
+.play-string::after{content:"";flex:1;height:var(--gauge);background:#eddbbd;box-shadow:0 2px 2px #493019;transition:transform .13s}
+.play-string.ringing::after{background:#fff1a4;transform:translateY(3px);box-shadow:0 0 8px #f5dc83}
+.play-string.muted-string::after{opacity:.42}.play-string.start-string{color:#ffec97}.play-string.start-string::before{content:"↓";position:absolute;right:7px;top:0;color:#ffec97}
+.play-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}.play-progress span{min-height:35px;text-align:center;border:1px solid var(--line);border-radius:7px}.play-progress .done{background:var(--accent);color:#221b0d}.play-coach{min-height:3.6em}
+@media(max-width:740px){.play-layout{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -38,7 +49,7 @@ button[aria-current=step],button[aria-pressed=true],.primary,.active{color:#211d
 <div class="layout"><nav aria-label="သင်ခန်းစာ အဆင့်များ"></nav><section class="panel" aria-labelledby="title"></section></div>
 </main>
 <script>
-const steps = ['အခြေခံ', 'Chord ပုံစံ', 'Chord ပြောင်းခြင်း', 'စည်းချက်', 'အတူတီးမယ်'];
+const steps = ['အခြေခံ', 'Chord ပုံစံ', 'Chord ပြောင်းခြင်း', 'စည်းချက်', 'အတူတီးမယ်', 'ဂစ်တာတီးကြည့်မယ်'];
 const chords = {
   Em: { frets: [0,2,2,0,0,0], fingers: [0,2,3,0,0,0], tip: 'ကြိုး ၅ နဲ့ ၄ ကို ဒုတိယ fret မှာ ဖိပါ။ ကြိုး ၆ ချောင်းလုံး တီးပါ။' },
   Am: { frets: [-1,0,2,2,1,0], fingers: [0,0,2,3,1,0], tip: 'ကြိုး ၄ နဲ့ ၃ ကို ဒုတိယ fret မှာ၊ ကြိုး ၂ ကို ပထမ fret မှာ ဖိပါ။ ကြိုး ၅ ကနေ စတီးပါ။' }
@@ -49,7 +60,7 @@ const nav = document.querySelector('nav');
 const panel = document.querySelector('.panel');
 let memory = {};
 try { memory = JSON.parse(localStorage.getItem('mm-guitar-lesson') || '{}') || {}; } catch {}
-let step = Number.isInteger(memory.step) && memory.step >= 0 && memory.step < steps.length ? memory.step : 0;
+let step = Number.isInteger(memory.step) && memory.step >= 0 && memory.step < steps.length ? memory.step : 5;
 let tempo = Number.isInteger(memory.tempo) && memory.tempo >= 40 && memory.tempo <= 100 ? memory.tempo : 50;
 let selected = 'Em';
 let drillChord = 'Em';
@@ -285,26 +296,152 @@ async function startRhythm(mode) {
   run.frame = requestAnimationFrame(frame);
 }
 
+const playOrder = ['Em','Am','Em','Am'];
+let playBar = 0;
+let playHits = 0;
+let swipe;
+let noteTimers = new WeakMap();
+
+function playLesson() {
+  const name = playOrder[playBar] || 'Am';
+  return '<p>ကြိုးတွေပေါ်က မြားပြထားတဲ့နေရာကနေ ကြိုး ၁ အထိ အောက်ဘက်ကို ဆွဲပါ။ ' +
+    'တစ် chord ကို လေးချက်စီ တီးကြည့်မယ်။</p>' +
+    '<div class="play-layout"><div><div class="play-body"><div class="play-strings" aria-hidden="true">' +
+    Array.from({length:6}, (_,index) => '<div class="play-string" data-play-string="' + index +
+      '" style="--gauge:' + (3 - index * .38) + 'px">' + (6 - index) + '</div>').join('') +
+    '</div></div><div class="row"><button data-play-strum>↓ တစ်ချက်တီးမယ်</button>' +
+    '<button data-play-reset>အစက ပြန်တီးမယ်</button></div></div>' +
+    '<div><h3 id="play-chord"></h3><p id="play-tip"></p>' +
+    '<div class="play-progress" id="play-progress"></div><p class="play-coach" id="play-coach" role="status"></p>' +
+    '<div id="play-shape">' + diagram(name) + '</div><div class="row"><button data-step="1">လက်ကွက် လေ့ကျင့်မယ် →</button></div></div></div>';
+}
+
+function refreshPlay(message = '') {
+  const finished = playBar >= playOrder.length;
+  const name = playOrder[playBar] || 'Am';
+  const first = name === 'Am' ? 1 : 0;
+  panel.querySelector('#play-chord').textContent = finished ? 'လေ့ကျင့်ခန်း ပြီးပါပြီ' : name;
+  panel.querySelector('#play-tip').textContent = finished ? 'အခု ကိုယ့်ဂစ်တာမှာ ဒီ chord နှစ်ခုကို လေးချက်စီ တီးကြည့်ပါ။' :
+    'ကြိုး ' + (6 - first) + ' ကနေ ၁ အထိ ဆွဲပါ။';
+  panel.querySelectorAll('[data-play-string]').forEach((row, index) => {
+    row.classList.toggle('start-string', index === first);
+    row.classList.toggle('muted-string', index < first);
+  });
+  const progress = panel.querySelector('#play-progress');
+  progress.setAttribute('aria-label', playHits + ' / 4');
+  progress.innerHTML = Array.from({length:4}, (_,i) => '<span class="' +
+    (finished || i < playHits ? 'done' : '') + '">' + (i + 1) + '</span>').join('');
+  panel.querySelector('#play-coach').textContent = message;
+  panel.querySelector('#play-shape').innerHTML = diagram(name) + '<p class="muted">' + chords[name].tip + '</p>';
+  panel.querySelector('[data-play-strum]').disabled = finished;
+}
+
+function evaluateSwipe(name, strings) {
+  const first = name === 'Am' ? 1 : 0;
+  if (strings[0] < first) return 'Am တီးတဲ့အခါ ကြိုး ၆ ကို ကျော်ပြီး ကြိုး ၅ ကနေ စပါ။';
+  if (strings.length !== 6 - first || strings.some((index,i) => index !== first + i)) {
+    return 'ကြိုး ' + (6 - first) + ' ကနေ ၁ အထိ အောက်ကို တစ်ဆက်တည်း ဆွဲကြည့်ပါ။';
+  }
+  return '';
+}
+
+function finishSwipe(name, strings) {
+  const hint = evaluateSwipe(name, strings);
+  if (hint) {
+    panel.querySelector('#play-coach').textContent = hint;
+    return;
+  }
+  playHits++;
+  if (playHits < 4) {
+    refreshPlay('မှန်ပါတယ်။ ' + playHits + ' / 4');
+    return;
+  }
+  playHits = 0;
+  playBar++;
+  refreshPlay(playBar < playOrder.length ? 'ကောင်းပါတယ်။ အခု ' + playOrder[playBar] + ' ကို ပြောင်းတီးပါ။' :
+    'Em → Am → Em → Am တီးပြီးပါပြီ။');
+}
+
+function pluck(area, name, index, ready, delay = 0) {
+  const fret = chords[name].frets[index];
+  if (fret < 0) return;
+  const row = area.querySelector('[data-play-string="' + index + '"]');
+  row.classList.add('ringing');
+  clearTimeout(noteTimers.get(row));
+  noteTimers.set(row, setTimeout(() => row.classList.remove('ringing'), 145));
+  ready.then(available => {
+    if (!available || !area.isConnected) return;
+    tone(context.destination, openStrings[index] + fret, context.currentTime + .012 + delay, .6, .08);
+  });
+}
+
+function playAudio(area) {
+  return audio().then(() => true, () => {
+    if (area.isConnected) panel.querySelector('#play-coach').textContent = 'အသံ ဖွင့်မရပါ။ Browser မှာ အသံခွင့်ပြုပြီး ပြန်စမ်းပါ။';
+    return false;
+  });
+}
+
+panel.addEventListener('pointerdown', event => {
+  const area = event.target.closest('.play-strings');
+  if (!area || swipe || event.button !== 0 || playBar >= playOrder.length) return;
+  area.setPointerCapture(event.pointerId);
+  swipe = {area, id: event.pointerId, name: playOrder[playBar], strings: [], ready: playAudio(area)};
+  traceSwipe(event);
+});
+
+function traceSwipe(event) {
+  if (swipe?.id !== event.pointerId) return;
+  const rows = [...swipe.area.querySelectorAll('[data-play-string]')];
+  const index = rows.findIndex(row => {
+    const box = row.getBoundingClientRect();
+    return event.clientY >= box.top && event.clientY < box.bottom &&
+      event.clientX >= box.left && event.clientX <= box.right;
+  });
+  if (index < 0 || index === swipe.last) return;
+  const prior = swipe.last ?? index;
+  const direction = index >= prior ? 1 : -1;
+  const first = swipe.last === undefined ? index : prior + direction;
+  for (let current = first; direction * (index - current) >= 0; current += direction) {
+    swipe.strings.push(current);
+    pluck(swipe.area, swipe.name, current, swipe.ready, Math.abs(current - first) * .011);
+  }
+  swipe.last = index;
+}
+
+panel.addEventListener('pointermove', traceSwipe);
+panel.addEventListener('pointerup', event => {
+  if (swipe?.id !== event.pointerId) return;
+  traceSwipe(event);
+  finishSwipe(swipe.name, swipe.strings);
+  swipe = null;
+});
+panel.addEventListener('lostpointercapture', event => {
+  if (swipe?.id === event.pointerId) swipe = null;
+});
+
 function render() {
-  nav.innerHTML = steps.map((label,index) => '<button data-step="' + index + '"' +
-    (index === step ? ' aria-current="step"' : '') + '>' + (index + 1) + '. ' + label + '</button>').join('');
+  nav.innerHTML = [5,0,1,2,3,4].map(index => { const label = steps[index]; return '<button data-step="' + index + '"' +
+    (index === step ? ' aria-current="step"' : '') + '>' + (index === 5 ? '♫' : index + 1) + ' · ' + label + '</button>'; }).join('');
   const content = [
     '<div class="row"><button class="primary" data-step="1">Em လက်ကွက် စမ်းကြည့်မယ် →</button></div>' + diagram('Em') + '<p class="muted">Em · ကြိုးပေါ်က အဝိုင်းကို နှိပ်ပြီး အသံနားထောင်ပါ။</p><p>ဂစ်တာကို ပေါင်ပေါ်တင်ပြီး ကိုယ်နဲ့ကပ်ထားပါ။ လည်တံကို နည်းနည်းမြှင့်ထားပြီး ပခုံးကို ဖြေလျှော့ပါ။</p><p>အထူဆုံးကြိုးက ကြိုး ၆၊ အပါးဆုံးကြိုးက ကြိုး ၁ ပါ။ ဂစ်တာခေါင်းဘက်ကနေ fret ၁၊ ၂၊ ၃ လို့ ရေတွက်ပါ။</p><p>Chord ပုံထဲမှာ လက်ညှိုးက ၁၊ လက်ခလယ်က ၂၊ လက်သူကြွယ်က ၃ ပါ။ နံပါတ်ပါတဲ့နေရာကို လက်ချောင်းထိပ်နဲ့ ဖိပါ။</p>',
     '<div id="shape">' + shape() + '</div><details><summary>ကြိုးသံ တုန်နေတယ်</summary>လက်ချောင်းကို ကိုယ်ထည်ဘက် fret သံတန်းနား နည်းနည်းရွှေ့ပါ။ သံတန်းပေါ် တိုက်ရိုက်မဖိဘဲ ပြန်တီးကြည့်ပါ။</details><details><summary>ကြိုးသံ မထွက်ဘူး</summary>ဘေးကကြိုးကို လက်ချောင်းဘေးသား ထိနေတာလား စစ်ပါ။ လက်ချောင်းကို ကွေးပြီး ထိပ်နဲ့ဖိပါ။</details><div id="drill">' + drill() + '</div>',
     '<p>စည်းချက်မဖွင့်ခင် Em နဲ့ Am ကို အလျင်မလိုဘဲ ပြောင်းဖိကြည့်ပါ။ အသံကြည်လာရင် Start နှိပ်ပြီး တစ်ဘားကို chord တစ်ခု လေ့ကျင့်ပါ။</p>',
     '<p>ကြိုးတွေကို ဖိမထားဘဲ လက်ချောင်းနဲ့ ပေါ့ပေါ့ထိထားပါ။ စည်းချက်တစ်ချက်တိုင်း အောက်ဘက်ကို တစ်ချက်တီးပါ။</p>',
     '<p>လေးချက် ရေတွက်ပြီးရင် စတီးပါ။ တစ်ဘားမှာ လေးချက်စီ အောက်ဘက်ကို တီးပြီး ပြထားတဲ့ chord အတိုင်း ပြောင်းပါ။</p><div class="bars">' +
-      progression.map((name,index) => '<span class="bar">' + (index+1) + ' · ' + name + '</span>').join('') + '</div>'
+      progression.map((name,index) => '<span class="bar">' + (index+1) + ' · ' + name + '</span>').join('') + '</div>',
+    playLesson()
   ];
   panel.innerHTML = '<h2 id="title" tabindex="-1">' + steps[step] + '</h2>' + content[step] +
-    (step === 3 ? rhythmControls() : step >= 2 ? '<div class="row"><label for="tempo">အမြန်နှုန်း <output id="bpm">' + tempo +
+    (step === 3 ? rhythmControls() : step >= 2 && step <= 4 ? '<div class="row"><label for="tempo">အမြန်နှုန်း <output id="bpm">' + tempo +
     '</output> BPM</label><input id="tempo" type="range" min="40" max="100" value="' + tempo + '"></div>' +
     '<div class="row"><button class="primary" data-start>Start</button><button data-stop disabled>Stop</button>' +
     (step === 4 ? '<label><input type="checkbox" id="loop"' + (loop ? ' checked' : '') + '> ပြန်စတီးမယ်</label>' : '') +
     '</div><div class="display" id="cue">အဆင်သင့်</div><div class="beats" aria-hidden="true">' +
     [1,2,3,4].map(beat => '<span class="beat">' + (step === 3 ? '↓ ' : '') + beat + '</span>').join('') + '</div>' : '') +
     '<p id="status" class="muted" role="status"></p>' +
-    (step < steps.length - 1 ? '<div class="footer"><button data-step="' + (step+1) + '">နောက်တစ်ဆင့် →</button></div>' : '');
+    (step < 4 ? '<div class="footer"><button data-step="' + (step+1) + '">နောက်တစ်ဆင့် →</button></div>' : '');
+  if (step === 5) refreshPlay();
 }
 
 function stop(message = '') {
@@ -391,6 +528,7 @@ document.querySelector('main').addEventListener('click', async event => {
   if (button.hasAttribute('data-step')) {
     stop();
     stopRhythm();
+    swipe = null;
     step = Number(button.dataset.step);
     save();
     render();
@@ -400,6 +538,19 @@ document.querySelector('main').addEventListener('click', async event => {
     const container = panel.querySelector('#shape');
     container.innerHTML = shape();
     container.querySelector('[aria-pressed=true]').focus();
+  } else if (button.hasAttribute('data-play-reset')) {
+    swipe = null;
+    playBar = 0;
+    playHits = 0;
+    refreshPlay();
+  } else if (button.hasAttribute('data-play-strum')) {
+    if (swipe || playBar >= playOrder.length) return;
+    const area = panel.querySelector('.play-strings');
+    const name = playOrder[playBar];
+    const strings = name === 'Am' ? [1,2,3,4,5] : [0,1,2,3,4,5];
+    const ready = playAudio(area);
+    strings.forEach((index,i) => pluck(area, name, index, ready, i * .022));
+    finishSwipe(name, strings);
   } else if (button.hasAttribute('data-rhythm')) {
     await startRhythm(button.dataset.rhythm);
   } else if (button.hasAttribute('data-rhythm-stop')) {
